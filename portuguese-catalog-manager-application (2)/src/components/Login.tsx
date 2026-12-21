@@ -33,6 +33,7 @@ export default function Login() {
           <Button variant="primary" type="submit" className="login-submit">Entrar no meu catálogo<ArrowRight size={17} /></Button>
         </form>
         <p className="login-default">Primeiro acesso? Usuário <b>admin</b> e senha <b>admin</b>.</p>
+        <a className="login-backup-access" href="./backup.html" target="_blank" rel="noopener noreferrer">Acesso temporário ao backup <span>Abre a tela protegida em uma nova aba</span></a>
         <div className="login-demo"><button onClick={enterDemo}><Play size={15} />Explorar demonstração<ArrowRight size={14} /></button><span>Experimente com fichas fictícias, sem alterar seus dados.</span></div>
       </motion.div>
     </main>
