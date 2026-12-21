@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ChevronRight, ClipboardList, FileText, Folder, Footprints, Gamepad2, Gauge, Heart, HeartPulse, Home, Image, Layers, LogOut, MessageCircle, Minus, Network, Package, PlusCircle, Plus, Settings2, Shapes, Sparkles, Trophy, UserCircle2, Users, Wrench, X } from 'lucide-react';
+import { ArrowUpRight, Bell, BookOpen, CalendarDays, ChevronRight, ClipboardList, FileText, Folder, Footprints, Gamepad2, Gauge, Heart, HeartPulse, Home, Image, Layers, LogOut, MessageCircle, Minus, Network, Package, PlusCircle, Plus, Search, Settings2, Shapes, Sparkles, Trophy, UserCircle2, Users, Wrench, X } from 'lucide-react';
 import { useCatalog } from '../context';
 import { isActive } from '../store';
 import { Avatar, IconButton } from './ui';
@@ -35,6 +35,7 @@ export default function Sidebar({ open = false, onClose = () => undefined }: { o
   const [maisEspaco, setMaisEspaco] = useState(() => lerExpansaoSidebar(MAIS_ESPACO_CHAVE));
   const [maisProgresso, setMaisProgresso] = useState(() => lerExpansaoSidebar(MAIS_PROGRESSO_CHAVE));
   const [maisBiblioteca, setMaisBiblioteca] = useState(() => lerExpansaoSidebar(MAIS_BIBLIOTECA_CHAVE));
+  const [buscaMenu, setBuscaMenu] = useState('');
   useEffect(() => { try { localStorage.setItem(MAIS_ESPACO_CHAVE, maisEspaco ? '1' : '0'); } catch { /* preferência é opcional */ } }, [maisEspaco]);
   useEffect(() => { try { localStorage.setItem(MAIS_PROGRESSO_CHAVE, maisProgresso ? '1' : '0'); } catch { /* preferência é opcional */ } }, [maisProgresso]);
   useEffect(() => { try { localStorage.setItem(MAIS_BIBLIOTECA_CHAVE, maisBiblioteca ? '1' : '0'); } catch { /* preferência é opcional */ } }, [maisBiblioteca]);
@@ -95,8 +96,11 @@ export default function Sidebar({ open = false, onClose = () => undefined }: { o
     { id: 'saude', label: 'Saúde do catálogo', icon: HeartPulse, extra: true },
     { id: 'tools', label: 'Organizar', icon: Shapes, extra: true },
   ];
-  const visiveis = (lista: ItemMenu[], expandida: boolean) => expandida ? lista : lista.filter(entrada => !entrada.extra);
-  const escondidos = (lista: ItemMenu[]) => lista.filter(entrada => entrada.extra).length;
+  const visiveis = (lista: ItemMenu[], expandida: boolean) => {
+    const filtrada = buscaMenu.trim() ? lista.filter(entrada => entrada.label.toLocaleLowerCase('pt-BR').includes(buscaMenu.trim().toLocaleLowerCase('pt-BR'))) : (expandida ? lista : lista.filter(entrada => !entrada.extra));
+    return filtrada;
+  };
+  const escondidos = (lista: ItemMenu[]) => buscaMenu.trim() ? 0 : lista.filter(entrada => entrada.extra).length;
   const item = ({ id, label, icon: Icon, count, tour }: ItemMenu, ativo: boolean) =>
     <button key={id} className={`nav-item ${ativo ? 'active' : ''}`} onClick={() => go(id)} aria-current={ativo ? 'page' : undefined} data-tour={tour}>
       <Icon size={19} strokeWidth={1.7} /><span>{label}</span>{count !== undefined && <small>{count}</small>}{ativo && count === undefined && <i />}
@@ -110,6 +114,8 @@ export default function Sidebar({ open = false, onClose = () => undefined }: { o
   return <><button className={`sidebar-scrim ${open ? 'open' : ''}`} aria-label="Fechar menu" onClick={onClose} tabIndex={open ? 0 : -1} />
     <aside id="mobile-navigation" className={`sidebar ${open ? 'mobile-open' : ''}`} aria-label="Navegação principal">
       <div className="sidebar-brand-row"><button className="brand" onClick={() => go('home')} aria-label="Catalog, ir para início"><span className="brand-symbol"><Heart size={23} fill="currentColor" strokeWidth={0} /></span><span>catalog<span className="brand-dot">.</span><small>seu universo pessoal</small></span></button><IconButton label="Fechar menu" className="sidebar-close" onClick={onClose}><X size={20} /></IconButton></div>
+      <div className="mobile-menu-intro"><span className="nav-label">Navegação</span><h1>Menu</h1><p>Encontre seus módulos do Catalog por área ou pesquise pelo nome.</p></div>
+      <label className="mobile-menu-search"><Search size={17} /><input type="search" value={buscaMenu} onChange={event => setBuscaMenu(event.target.value)} placeholder="Buscar módulo (ex.: catálogo, pastas...)" aria-label="Buscar módulo no menu" />{buscaMenu && <button type="button" aria-label="Limpar busca" onClick={() => setBuscaMenu('')}><X size={15} /></button>}</label>
       <nav aria-label="Menu principal">
         <section className="sidebar-nav-group world-space" aria-labelledby="nav-space-label">
           <p className="nav-label" id="nav-space-label">Seu espaço</p>
@@ -131,6 +137,14 @@ export default function Sidebar({ open = false, onClose = () => undefined }: { o
           {expandir(library, maisBiblioteca, setMaisBiblioteca)}
         </section>
       </nav>
-      <div className="sidebar-bottom"><button className="new-features-link" onClick={() => go('guide')}><Sparkles size={17} /><span>Novidades do Catalog<small>Tudo o que mudou</small></span><ArrowUpRight size={14} /></button><button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings2 size={19} strokeWidth={1.7} /><span>Ajustes</span><ChevronRight size={14} /></button><div className="sidebar-profile"><button onClick={() => go('settings')}><Avatar src={data.settings.avatar} name={data.settings.profileName} size={38} /><span><strong>{data.settings.profileName}</strong><small>{ctx.demo ? 'Modo demonstração' : 'Perfil local'}</small></span></button><IconButton label={ctx.demo ? 'Sair da demonstração' : 'Sair da conta'} onClick={ctx.logout}><LogOut size={16} /></IconButton></div></div>
+      <div className="sidebar-bottom">
+        <button className="new-features-link" onClick={() => go('guide')}><Sparkles size={17} /><span>Novidades do Catalog<small>Tudo o que mudou</small></span><ArrowUpRight size={14} /></button>
+        <a className="orbe-shortcuts" aria-label="Acessar o ORBE" href="https://amonsenaestudos-creator.github.io/Projeto-Padr-o/" target="_blank" rel="noopener noreferrer">
+          <span className="orbe-shortcuts-title">ORBE <ArrowUpRight size={14} /></span>
+          <small>Tarefas, agenda, estudos e hábitos</small>
+        </a>
+        <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings2 size={19} strokeWidth={1.7} /><span>Ajustes</span><ChevronRight size={14} /></button>
+        <div className="sidebar-profile"><button onClick={() => go('settings')}><Avatar src={data.settings.avatar} name={data.settings.profileName} size={38} /><span><strong>{data.settings.profileName}</strong><small>{ctx.demo ? 'Modo demonstração' : 'Perfil local'}</small></span></button><IconButton label={ctx.demo ? 'Sair da demonstração' : 'Sair da conta'} onClick={ctx.logout}><LogOut size={16} /></IconButton></div>
+      </div>
     </aside></>;
 }

@@ -596,6 +596,8 @@ export interface AppData {
     panicEnabled?: boolean;
     blurMode?: boolean;
     density?: 'compacta' | 'confortavel' | 'espacosa';
+    /** Três destinos da doca do celular; Adicionar e Mais permanecem fixos. */
+    mobileNav?: string[];
     trashAutoCleanDays?: number;
     // Sons de interface gerados por código (ligados por padrão) e extras divertidos.
     sounds?: boolean;

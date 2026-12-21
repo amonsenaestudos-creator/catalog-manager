@@ -180,6 +180,8 @@ kbd { font: 500 10px 'Inter Variable', Inter, sans-serif; border: 1px solid var(
 .brand-dot { color: var(--accent); }
 .brand small { display: block; font-weight: 400; letter-spacing: .2px; font-size: 8px; color: var(--faint); margin-top: 5px; }
 .sidebar nav { padding: 0 15px; overflow-y: auto; flex: 1; }
+/* Busca e cabeçalho editorial existem só na versão mobile do menu. */
+.mobile-menu-intro, .mobile-menu-search { display: none; }
 .nav-label { color: var(--faint); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; padding: 3px 13px 12px; }
 /* Cada grupo tem seu próprio ritmo: expandir a biblioteca não abre o espaço inteiro. */
 .sidebar-nav-group + .sidebar-nav-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent); }
@@ -199,6 +201,10 @@ kbd { font: 500 10px 'Inter Variable', Inter, sans-serif; border: 1px solid var(
 .nav-item.active small { color: var(--accent); }
 .nav-item:hover { color: var(--txt); background-color: var(--surface-2); }
 .sidebar-bottom { padding: 14px 16px 10px; }
+.orbe-shortcuts { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); color: var(--muted); text-decoration: none; transition: border-color .16s ease, background .16s ease; }
+.orbe-shortcuts:hover, .orbe-shortcuts:focus-visible { border-color: var(--accent); background: var(--surface); outline: none; }
+.orbe-shortcuts .orbe-shortcuts-title { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.orbe-shortcuts small { color: var(--muted); font-size: 9px; text-align: right; }
 .new-features-link { display: flex; align-items: center; gap: 10px; padding: 10px 10px 17px; width: 100%; color: var(--accent); font-size: 10px; text-align: left; }
 .new-features-link span { flex: 1; }
 .new-features-link small { display: block; color: var(--faint); font-size: 9px; margin-top: 3px; }
@@ -1621,6 +1627,7 @@ img, video, canvas { max-width: 100%; }
 /* O botão nasce escondido: no computador o topo já tem os sete botões todos. */
 .topbar-more { display: inline-flex; }
 .mobile-search-trigger { display: none; }
+.mobile-theme-toggle { display: none; }
 
 /* --------------------------------------------------- 15.6 galeria: barra -- */
 .gallery-barra {

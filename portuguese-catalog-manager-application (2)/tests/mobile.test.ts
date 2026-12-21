@@ -115,11 +115,12 @@ describe("layout de celular", () => {
   it("mostra a navegação de baixo e o atalho de menu na interface", () => {
     const botoes = app.match(/<nav className="mobile-bottom-nav"[\s\S]*?<\/nav>/)?.[0] || "";
     expect(botoes).toBeTruthy();
-    expect((botoes.match(/<button/g) || []).length).toBe(5);
-    expect(botoes).toMatch(/Início/);
-    expect(botoes).toMatch(/Pessoas/);
-    expect(botoes).toMatch(/Explorar/);
+    expect((botoes.match(/<button/g) || []).length).toBe(4); // dois grupos dinâmicos, captura e Mais
+    expect(botoes).toMatch(/mobileNavItems\(data\.settings\.mobileNav\)/);
+    expect(botoes).toMatch(/mobile-add/);
     expect(botoes).toMatch(/Mais/);
+    expect(botoes).toMatch(/className=\{mobileMenu \? 'active' : ''\}/);
+    expect(botoes).toMatch(/onClick=\{\(\) => setMobileMenu\(value => !value\)\}/);
     expect(app).toMatch(/className="mobile-menu-trigger"/);
     expect(app).toMatch(/className="topbar-mobile-title"/);
     expect(sidebar).toMatch(/sidebar-scrim/);

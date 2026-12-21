@@ -1,7 +1,7 @@
 import { Component, useEffect, useRef, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { ArrowLeft, ChevronRight, CloudOff, Gauge, Heart, Home as HomeIcon, Loader2, LockKeyhole, Menu, Minimize2, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, CloudOff, Gauge, Heart, Loader2, LockKeyhole, Menu, Minimize2, Moon, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Sun } from 'lucide-react';
 import { CatalogProvider, useCatalog } from './context';
 import { formatDate, today } from './store';
 import { Avatar, Button, IconButton, Toast } from './components/ui';
@@ -45,6 +45,7 @@ import { playSound } from './lib/sound';
 import { tickDoMundo } from './lib/dialogue/events';
 import { useBordaVoltar } from './lib/toque';
 import { LETTER_PAGES, KONAMI, MIRROR, PAGE_NAMES, SHORTCUT_PAGES } from './app/navigation';
+import { mobileNavItems } from './app/mobileNavigation';
 import { CLASSES_DE_DENSIDADE, classeDaDensidade, rotuloDoFoco, useModoFoco } from './features/interface';
 import { AmbienteBar } from './features/musica';
 import { useCelula } from './lib/dispositivo';
@@ -119,7 +120,7 @@ function Application() {
   // Modo foco: a interface recolhe e sobra o conteúdo. Ver `features/interface`.
   const foco = useModoFoco();
 
-  // Rolei um pouco: o topo assume o título e a tela libera espaço para o conteúdo.
+  // Ao rolar, compacta a moldura do app; o título da página continua no conteúdo, sem duplicar o topo mobile.
   useEffect(() => {
     let compacto = false;
     const aoRolar = () => {
@@ -309,7 +310,7 @@ function Application() {
           <div className="topbar-start">
             {historico.length > 0
               ? <IconButton label="Voltar para a tela anterior" className="mobile-back" onClick={voltarPagina}><ArrowLeft size={20} /></IconButton>
-              : <IconButton label="Abrir menu" className="mobile-menu-trigger" aria-expanded={mobileMenu} aria-controls="mobile-navigation" onClick={() => setMobileMenu(true)}><Menu size={21} /></IconButton>}
+              : <IconButton label="Abrir menu" className="mobile-menu-trigger" aria-expanded={mobileMenu} aria-controls="mobile-navigation" onClick={() => setMobileMenu(true)}><img src="/favicon.svg" alt="" aria-hidden="true" /></IconButton>}
             <span className="topbar-mobile-title" role="presentation"
               onPointerDown={segurarPanico} onPointerUp={soltarPanico} onPointerCancel={soltarPanico}
               onPointerLeave={soltarPanico} onPointerMove={moverPanico}
@@ -322,6 +323,7 @@ function Application() {
               desfazer, foco — vive no "⋯", agrupado. Ver `app/components/TopbarMais`. */}
           <div className="topbar-actions">
             <IconButton label="Buscar (Ctrl+K)" className="mobile-search-trigger" onClick={() => ctx.setCommandOpen(true)}><Search size={19} /></IconButton>
+            <IconButton label={data.settings.theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} className="mobile-theme-toggle" onClick={() => ctx.commit(d => ({ ...d, settings: { ...d.settings, theme: d.settings.theme === 'dark' ? 'light' : 'dark' } }), 'Tema atualizado.', false)}>{data.settings.theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</IconButton>
             {/* TopbarMais compõe a FolhaDeAcoes titulo="O que você precisa agora?" em app/components. */}
             <TopbarMais onAbrirRapidas={() => setQuickTools(true)} foco={foco.foco} onAlternarFoco={foco.alternar} />
             <div className={`save-status ${ctx.status === 'error' ? 'save-error' : ''}`} title={ctx.demo ? 'As alterações da demonstração não são gravadas.' : `Última gravação: ${formatDate(ctx.lastSavedAt, true)}`}>
@@ -344,11 +346,14 @@ function Application() {
           agrupada (Seu espaço · Explorar · Progresso · Biblioteca). O que
           estava espalhado na doca — buscar — vira o ícone de lupa no topo. */}
       <nav className="mobile-bottom-nav" aria-label="Navegação rápida">
-        <button className={page === 'home' ? 'active' : ''} onClick={() => { ctx.buzz?.(6); ctx.navigate('home'); }}><HomeIcon size={20} /><span>Início</span></button>
-        <button className={page === 'catalog' ? 'active' : ''} onClick={() => { ctx.buzz?.(6); ctx.navigate('catalog'); }}><Users size={20} /><span>Pessoas</span></button>
+        {mobileNavItems(data.settings.mobileNav).slice(0, 2).map(({ id, label, icon: Icon }) =>
+          <button key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => { ctx.buzz?.(6); ctx.navigate(id); }}><Icon size={20} /><span>{label}</span></button>
+        )}
         <button aria-label="Adicionar pessoa" aria-expanded={ctx.quickOpen} onClick={abrirAdicionar} className="mobile-add"><span><Plus size={24} /></span><small>Adicionar</small></button>
-        <button className={page === 'discover' ? 'active' : ''} onClick={() => { ctx.buzz?.(6); ctx.navigate('discover'); }}><Sparkles size={20} /><span>Explorar</span></button>
-        <button onClick={() => setMobileMenu(true)} aria-expanded={mobileMenu}><Menu size={20} /><span>Mais</span></button>
+        {mobileNavItems(data.settings.mobileNav).slice(2).map(({ id, label, icon: Icon }) =>
+          <button key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => { ctx.buzz?.(6); ctx.navigate(id); }}><Icon size={20} /><span>{label}</span></button>
+        )}
+        <button className={mobileMenu ? 'active' : ''} aria-current={mobileMenu ? 'page' : undefined} aria-expanded={mobileMenu} aria-controls="mobile-navigation" onClick={() => setMobileMenu(value => !value)}><Menu size={20} /><span>Mais</span></button>
       </nav>
     </div>
     {foco.foco && <button className="foco-saida" onClick={() => { ctx.buzz?.(6); foco.alternar(); }} aria-label={rotuloDoFoco(true)}><Minimize2 size={15} />Sair do foco</button>}
