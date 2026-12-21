@@ -22,7 +22,7 @@
 <main>
   <div class="brand"><img src="./favicon.svg" alt=""><span><strong>catalog.</strong><small>Backup pessoal criptografado</small></span></div>
   <h1>Acessar backup</h1>
-  <p>Entre com a conta autorizada para descriptografar e baixar o arquivo neste dispositivo.</p>
+  <p>Entre com a conta autorizada para descriptografar o backup e, se quiser, carregá-lo diretamente no Catalog deste navegador.</p>
   <p class="warning">O arquivo cifrado fica hospedado publicamente. A senha curta pode ser descoberta por tentativa offline; troque por uma frase longa antes de confiar dados sensíveis a este método.</p>
   <form id="access-form">
     <label for="user">Usuário</label><input id="user" name="user" autocomplete="username" required value="Amon">
@@ -30,14 +30,17 @@
     <button id="submit" type="submit">Descriptografar backup</button>
   </form>
   <p id="status" role="status" aria-live="polite"></p>
-  <a id="download" class="download" hidden>Baixar backup JSON</a>
-  <footer>A senha não é enviada a um servidor: a descriptografia acontece no navegador. Isso não impede tentativas contra o arquivo cifrado baixado da internet.</footer>
+  <button id="save-local" type="button" hidden>Salvar neste navegador e abrir o Catalog</button>
+  <a id="download" class="download" hidden>Baixar JSON (opcional)</a>
+  <footer>A senha e os dados descriptografados ficam neste navegador. O Catalog usa IndexedDB (não localStorage, que não suporta este backup grande). Ao salvar, o perfil principal atual deste navegador será substituído; confirme antes de prosseguir. O arquivo cifrado continua acessível publicamente e pode sofrer tentativas offline.</footer>
 </main>
 <script type="module">
 const form = document.querySelector('#access-form');
 const submit = document.querySelector('#submit');
 const status = document.querySelector('#status');
 const download = document.querySelector('#download');
+const saveLocal = document.querySelector('#save-local');
+let decryptedBlob = null;
 const encoder = new TextEncoder();
 const magic = encoder.encode('CATBKP01');
 const say = value => { status.textContent = value; };
@@ -90,9 +93,54 @@ async function decryptBackup(username, password) {
   return new Blob(pieces, { type: 'application/json' });
 }
 
+async function putIntoCatalog(payload) {
+  if (!payload || !Array.isArray(payload.people) || !payload.settings || typeof payload.settings !== 'object') throw new Error('Estrutura do backup inválida.');
+  const database = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('catalog-local-v3', 1);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('data')) request.result.createObjectStore('data'); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const profiles = Array.isArray(payload.profiles) ? payload.profiles.filter(profile => profile && typeof profile.id === 'string') : [];
+  if (!profiles.some(profile => profile.id === 'principal')) profiles.unshift({ id: 'principal', name: payload.settings.profileName || 'Compartilhado', color: '#c786ec', createdAt: new Date().toISOString() });
+  payload.activeProfile = 'principal';
+  payload.profiles = profiles;
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction('data', 'readwrite');
+    const store = transaction.objectStore('data');
+    store.put(payload, 'current');
+    store.put(profiles, 'profiles');
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Gravação cancelada.'));
+  });
+  database.close();
+  for (const key of Object.keys(localStorage)) {
+    if (key === 'catalog_manager_data' || key.startsWith('catalog_manager_data:') || key === 'catalog_manager_pending_v3' || key.startsWith('catalog_manager_pending_v3:')) localStorage.removeItem(key);
+  }
+  sessionStorage.setItem('catalog_session', 'true');
+  location.href = './';
+}
+
+saveLocal.addEventListener('click', async () => {
+  if (!decryptedBlob) return;
+  if (!confirm('Isso substituirá o perfil principal do Catalog neste navegador. Se houver dados seus, exporte-os primeiro. Continuar?')) return;
+  saveLocal.disabled = true;
+  say('Salvando o backup neste navegador…');
+  try {
+    const payload = JSON.parse(await decryptedBlob.text());
+    await putIntoCatalog(payload);
+  } catch {
+    say('Não foi possível salvar. O backup pode estar inválido ou o navegador sem espaço.');
+    saveLocal.disabled = false;
+  }
+});
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   download.hidden = true;
+  saveLocal.hidden = true;
+  decryptedBlob = null;
   const username = document.querySelector('#user').value;
   const passwordField = document.querySelector('#password');
   const password = passwordField.value;
@@ -103,6 +151,8 @@ form.addEventListener('submit', async event => {
   say('Preparando a chave… isso pode levar alguns segundos.');
   try {
     const blob = await decryptBackup(username, password);
+    decryptedBlob = blob;
+    saveLocal.hidden = false;
     const url = URL.createObjectURL(blob);
     download.href = url;
     download.download = 'catalog-backup-2026-09-23.json';

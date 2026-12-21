@@ -20,6 +20,9 @@ describe('backup público protegido por cifragem local', () => {
     expect(header.subarray(0, 8).toString()).toBe('CATBKP01');
     expect(accessPage).toMatch(/PBKDF2/);
     expect(accessPage).toMatch(/AES-GCM/);
+    expect(accessPage).toMatch(/indexedDB\.open\('catalog-local-v3'/);
+    expect(accessPage).toMatch(/store\.put\(payload, 'current'\)/);
+    expect(accessPage).toMatch(/Salvar neste navegador e abrir o Catalog/);
     expect(accessPage).toContain("fetch('./backup-vault.cbk'");
     expect(accessPage).not.toMatch(/4321/);
   });
