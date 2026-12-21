@@ -20,8 +20,8 @@ describe("isolamento dos alvos", () => {
   const celular = ler("celular");
   const computador = ler("computador");
 
-  it("a porta de entrada são três imports, na ordem do bolso e da janela", () => {
-    expect(arquivos).toEqual(["base", "celular", "computador"]);
+  it("a porta de entrada importa base, celular, computador e acabamento por último", () => {
+    expect(arquivos).toEqual(["base", "celular", "computador", "orbe-finish"]);
   });
 
   it("o mobile.css legado está aposentado e fora da entrada do app", () => {

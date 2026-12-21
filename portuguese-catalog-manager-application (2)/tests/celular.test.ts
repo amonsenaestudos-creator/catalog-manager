@@ -158,10 +158,12 @@ describe("sistema visual do celular", () => {
     expect(css).toMatch(/@media \(max-width: 900px\) and \(max-height: 460px\) \{[\s\S]{0,400}\.mobile-bottom-nav\s*\{\s*display:\s*none/);
   });
 
-  it("a navegação de baixo continua com cinco botões", () => {
+  it("a navegação tem destinos configuráveis, captura central e Mais", () => {
     const botoes = app.match(/<nav className="mobile-bottom-nav"[\s\S]*?<\/nav>/)?.[0] || "";
-    expect((botoes.match(/<button/g) || []).length).toBe(5);
+    expect((botoes.match(/<button/g) || []).length).toBe(4); // dois grupos dinâmicos, captura e Mais
+    expect(botoes).toMatch(/mobileNavItems\(data\.settings\.mobileNav\)/);
     expect(botoes).toMatch(/className="mobile-add"[\s\S]{0,160}?<span><Plus size=\{24\} \/><\/span>/);
+    expect(botoes).toMatch(/Mais/);
   });
 
   it("deslizar da borda esquerda volta uma tela, e o topo se recolhe ao rolar", () => {

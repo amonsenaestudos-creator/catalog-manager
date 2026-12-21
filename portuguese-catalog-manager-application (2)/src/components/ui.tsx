@@ -14,8 +14,8 @@ let originalOverflow = '';
 export function Button({ children, variant = 'secondary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; children?: ReactNode }) {
   return <button type="button" className={`btn btn-${variant} ${className}`} {...props}>{children}</button>;
 }
-export function IconButton({ label, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
-  return <button type="button" className="icon-btn" title={label} aria-label={label} {...props}>{children}</button>;
+export function IconButton({ label, children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
+  return <button type="button" className={`icon-btn ${className}`.trim()} title={label} aria-label={label} {...props}>{children}</button>;
 }
 export function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return <label className={`field ${className}`}><span className="field-label">{label}</span>{children}{hint && <span className="field-hint">{hint}</span>}</label>;

@@ -11,8 +11,8 @@
    Tablet e janelas estreitas (até 1100px): a barra lateral vira gaveta.
 -------------------------------------------------------------------------- */
 @media (max-width: 1100px) {
-  .sidebar { width: min(84vw, 300px); height: 100dvh; transform: translateX(-101%); transition: transform .22s ease; box-shadow: 22px 0 60px #000000a6; }
-  .sidebar.mobile-open { transform: none; }
+  .sidebar { width: min(84vw, 300px); height: 100dvh; transform: translateX(-101%); visibility: hidden; pointer-events: none; transition: transform .22s ease, visibility 0s linear .22s; box-shadow: 22px 0 60px #000000a6; }
+  .sidebar.mobile-open { transform: none; visibility: visible; pointer-events: auto; transition: transform .22s ease, visibility 0s; }
   .sidebar > .brand { padding: 22px 20px 20px; }
   .sidebar-close { display: inline-flex; margin-left: auto; }
   .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 49; background: #06050ac4; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
@@ -52,10 +52,10 @@
   html { -webkit-text-size-adjust: 100%; }
   body { font-size: 14px; }
   /* Espaço para a barra de baixo não cobrir o fim da tela. */
-  .workspace { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+  .workspace { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 
   /* Navegação de baixo: alvo grande, rótulo curto e o "+" no meio. */
-  .mobile-bottom-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 48; align-items: stretch; justify-content: space-around;
+  .mobile-bottom-nav { display: flex; position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 48; align-items: stretch; justify-content: space-around; border-radius: 20px; box-shadow: 0 8px 28px #00000030;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--surface) 96%, transparent);
     border-top: 1px solid var(--line); backdrop-filter: blur(12px); }
   .mobile-bottom-nav button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -136,6 +136,11 @@
 
   /* Menu lateral com folga para o dedo e para a barra de status. */
   .sidebar { padding-top: env(safe-area-inset-top, 0px); }
+  .sidebar nav { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .sidebar-bottom { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .orbe-shortcuts { gap: 6px; padding: 9px 10px; }
+  .orbe-shortcuts .orbe-shortcuts-title { font-size: 12px; }
+  .orbe-shortcuts small { font-size: 9px; }
 
   /* Grade de pessoas em duas colunas: cabe o nome e a foto fica visível. */
   .people-grid, .people-grid.compact, .recent-grid, .folders-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
@@ -1890,16 +1895,31 @@
 
 /* ------------------------------------------------------------ 17.4 a gaveta */
 @media (max-width: 760px) {
-  /* item de 54px com pílula atrás do ícone: a mesma linguagem da doca, para a
-     gaveta e a barra de baixo parecerem o mesmo aplicativo */
-  .sidebar nav { padding: 0 10px 14px; }
-  .nav-item { min-height: 54px; gap: 12px; padding: 0 12px; border-radius: 15px; font-size: 15px; }
+  /* O menu vira uma tela de navegação até a doca: busca no topo, grupos claros
+     e alvos largos, sem gaveta estreita que exige precisão do dedo. */
+  .sidebar { inset: 0; width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); transform: translateY(105%); box-shadow: 0 -12px 36px #00000026; }
+  .sidebar.mobile-open { transform: none; }
+  .sidebar-scrim { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  html.menu-aberto .mobile-bottom-nav { z-index: 51; }
+  .sidebar-brand-row { min-height: 58px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .sidebar-brand-row > .brand { padding: 8px 0; }
+  .sidebar-close { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 14px; }
+  .mobile-menu-intro { display: block; padding: 10px 17px 4px; }
+  .mobile-menu-intro .nav-label { display: block; padding: 2px 0 3px; }
+  .mobile-menu-intro h1 { margin: 0; font-size: 24px; letter-spacing: -.04em; }
+  .mobile-menu-intro p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .mobile-menu-search { min-height: 46px; display: flex; align-items: center; gap: 9px; margin: 10px 15px 2px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--muted); }
+  .mobile-menu-search input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; font-size: 13px; }
+  .mobile-menu-search button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; }
+  .sidebar nav { min-height: 0; flex: 1; overflow-y: auto; padding: 0 10px 14px; }
+  .sidebar-nav-group + .sidebar-nav-group { margin-top: 10px; padding-top: 4px; border-top: 0; }
+  .nav-item { min-height: 54px; gap: 12px; padding: 0 12px; border-radius: 15px; font-size: 14px; }
   .nav-item > svg:first-of-type { width: 34px; height: 34px; padding: 7px; border-radius: 11px; background: var(--surface-2); opacity: 1; transition: background .18s ease; }
   .nav-item.active > svg:first-of-type { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
   .nav-item:active { background: var(--surface-3); }
   .nav-item small { font-size: 10.5px; }
   .nav-label { padding: 16px 12px 7px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; }
-  .sidebar-bottom { gap: 6px; padding: 10px 10px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+  .sidebar-bottom { gap: 6px; padding: 10px 10px calc(88px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
   .new-features-link { min-height: 48px; padding: 0 12px; border-radius: var(--raio-p); }
   .new-features-link small { font-size: 10.5px; }
 }
