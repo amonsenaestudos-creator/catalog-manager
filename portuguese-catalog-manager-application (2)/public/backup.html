@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#151418">
+  <title>Backup protegido · Catalog</title>
+  <style>
+    :root{color-scheme:dark;--bg:#111014;--surface:#1b1920;--line:#35313b;--text:#f5f0f8;--muted:#aaa2b2;--accent:#b671d0;--pink:#dd82b4}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 0,#311e3a 0,transparent 48%),var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(100%,470px);padding:28px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--surface) 95%,transparent);box-shadow:0 24px 80px #0008}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.brand img{width:42px;height:42px;border-radius:12px}.brand strong{font-size:18px}.brand small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+    h1{margin:0 0 8px;font-size:25px;letter-spacing:-.04em}p{color:var(--muted);line-height:1.55}.warning{padding:12px 14px;border:1px solid #c7945255;border-radius:12px;background:#c7945210;color:#dec99d;font-size:13px}
+    label{display:block;margin:17px 0 7px;color:var(--muted);font-size:13px}input{width:100%;min-height:48px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:#121116;color:var(--text);font-size:16px}input:focus{outline:2px solid var(--accent);outline-offset:2px}
+    button,.download{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;margin-top:14px;padding:12px;border:0;border-radius:12px;background:linear-gradient(120deg,var(--accent),var(--pink));color:#fff;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.download{background:#292530;border:1px solid var(--line)}[hidden]{display:none!important}#status{min-height:24px;margin:14px 0 0;font-size:13px}footer{margin-top:24px;color:#827b89;font-size:11px;line-height:1.5}
+    @media(max-width:480px){body{padding:14px}main{padding:22px 18px;border-radius:18px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="./favicon.svg" alt=""><span><strong>catalog.</strong><small>Backup pessoal criptografado</small></span></div>
+  <h1>Acessar backup</h1>
+  <p>Entre com a conta autorizada para descriptografar e baixar o arquivo neste dispositivo.</p>
+  <p class="warning">O arquivo cifrado fica hospedado publicamente. A senha curta pode ser descoberta por tentativa offline; troque por uma frase longa antes de confiar dados sensíveis a este método.</p>
+  <form id="access-form">
+    <label for="user">Usuário</label><input id="user" name="user" autocomplete="username" required value="Amon">
+    <label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button id="submit" type="submit">Descriptografar backup</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <a id="download" class="download" hidden>Baixar backup JSON</a>
+  <footer>A senha não é enviada a um servidor: a descriptografia acontece no navegador. Isso não impede tentativas contra o arquivo cifrado baixado da internet.</footer>
+</main>
+<script type="module">
+const form = document.querySelector('#access-form');
+const submit = document.querySelector('#submit');
+const status = document.querySelector('#status');
+const download = document.querySelector('#download');
+const encoder = new TextEncoder();
+const magic = encoder.encode('CATBKP01');
+const say = value => { status.textContent = value; };
+
+async function decryptBackup(username, password) {
+  const response = await fetch('./backup-vault.cbk', { cache: 'no-store' });
+  if (!response.ok || !response.body) throw new Error('Não foi possível carregar o backup cifrado.');
+  const reader = response.body.getReader();
+  let pending = new Uint8Array(0), ended = false, consumed = 0;
+  const total = Number(response.headers.get('content-length')) || 0;
+  const exact = async (size, eofAllowed = false) => {
+    while (pending.length < size && !ended) {
+      const item = await reader.read();
+      if (item.done) ended = true;
+      else {
+        const joined = new Uint8Array(pending.length + item.value.length);
+        joined.set(pending); joined.set(item.value, pending.length); pending = joined;
+      }
+    }
+    if (!pending.length && ended && eofAllowed) return null;
+    if (pending.length < size) throw new Error('O arquivo cifrado está incompleto.');
+    const result = pending.slice(0, size);
+    pending = pending.slice(size); consumed += size;
+    if (total) say(`Lendo e descriptografando… ${Math.min(99, Math.floor(consumed * 100 / total))}%`);
+    return result;
+  };
+
+  const header = await exact(32);
+  if (!magic.every((byte, index) => header[index] === byte)) throw new Error('Formato de backup não reconhecido.');
+  const salt = header.slice(8, 24);
+  const iterations = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(24, false);
+  const chunkSize = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(28, false);
+  if (iterations < 600000 || iterations > 5000000 || chunkSize < 65536 || chunkSize > 4194304) throw new Error('Parâmetros de cifragem inválidos.');
+  const material = await crypto.subtle.importKey('raw', encoder.encode(`${username.trim().toLocaleLowerCase('en-US')}\0${password}`), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pieces = [];
+  let index = 0;
+  while (true) {
+    const record = await exact(16, true);
+    if (!record) break;
+    const iv = record.slice(0, 12);
+    const encryptedSize = new DataView(record.buffer, record.byteOffset, record.byteLength).getUint32(12, false);
+    if (encryptedSize < 16 || encryptedSize > chunkSize + 16) throw new Error('Bloco cifrado inválido.');
+    const encrypted = await exact(encryptedSize);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(`catalog-backup-v1:${index}`), tagLength: 128 }, key, encrypted);
+    pieces.push(new Uint8Array(plain));
+    index += 1;
+  }
+  if (!index) throw new Error('O backup está vazio.');
+  return new Blob(pieces, { type: 'application/json' });
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  download.hidden = true;
+  const username = document.querySelector('#user').value;
+  const passwordField = document.querySelector('#password');
+  const password = passwordField.value;
+  if (username.trim().toLocaleLowerCase('pt-BR') !== 'amon') {
+    say('Usuário ou senha incorretos.'); passwordField.value = ''; return;
+  }
+  submit.disabled = true;
+  say('Preparando a chave… isso pode levar alguns segundos.');
+  try {
+    const blob = await decryptBackup(username, password);
+    const url = URL.createObjectURL(blob);
+    download.href = url;
+    download.download = 'catalog-backup-2026-09-23.json';
+    download.hidden = false;
+    say('Backup descriptografado neste navegador. Baixe o arquivo e guarde-o em local seguro.');
+  } catch {
+    say('Usuário ou senha incorretos, ou o arquivo está danificado.');
+  } finally {
+    passwordField.value = '';
+    submit.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

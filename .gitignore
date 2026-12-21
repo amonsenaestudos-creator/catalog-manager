@@ -14,6 +14,9 @@ Thumbs.db
 .env.local
 .arena/
 
+# Backups en clair: ne jamais versionar nem publicar.
+portuguese-catalog-manager-application (2)/catalog-backup-*.json
+
 # Cache da prévia desta sandbox (binários nativos de Linux + build pronto).
 # Só existe para subir a prévia rápido aqui; nada disso é código do projeto.
 preview/
