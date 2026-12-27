@@ -5,6 +5,21 @@ import { buildPersona, seededRandom } from "../src/lib/persona";
 import { estadoDe, novoChatState, planDoNada, planOpening, planReply, tonsDisponiveis } from "../src/lib/dialogue";
 import { importarPacote, lerPacote, montarPacote, nomeDoArquivo } from "../src/lib/pack";
 import type { Person, Vinculo } from "../src/types";
+import { hideBlockedPersonData } from "../src/context";
+
+describe("bloqueio global de Sandy Barcellar", () => {
+  it("oculta a ficha e registros relacionados da visão de todo o app sem apagar o armazenamento", () => {
+    const pessoa = { ...getDefaultPerson(), id: "sandy-id", nome: "Sandy Barcellar", fotos: [] };
+    const outra = { ...getDefaultPerson(), id: "outra-id", nome: "Marina Costa", fotos: [] };
+    const base = emptyData();
+    const data = { ...base, people: [pessoa, outra], chats: [{ id: "c1", personId: "sandy-id", role: "them" as const, text: "Oi", timestamp: "2026-01-01" }] };
+    const hidden = hideBlockedPersonData(data);
+    expect(hidden.people.map(item => item.id)).toEqual(["outra-id"]);
+    expect(hidden.chats).toHaveLength(0);
+    expect(data.people).toHaveLength(2);
+    expect(data.chats).toHaveLength(1);
+  });
+});
 
 function ficha(over: Partial<Person> = {}): Person {
   return {

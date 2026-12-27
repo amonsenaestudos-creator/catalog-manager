@@ -97,6 +97,7 @@ export default function PersonEditor({ person, update, quick = false, onSave, on
 <Field label="Música favorita"><input value={person.musicaFavorita || ''} onChange={e => field('musicaFavorita', e.target.value)} placeholder="Artista, banda ou música" /></Field>
 </>}
         </div>
+        {!quick && <div className="person-safety-setting"><CheckBox checked={!!person.bloqueioConteudoAdulto} onChange={() => field('bloqueioConteudoAdulto', !person.bloqueioConteudoAdulto)} label="Bloquear conteúdo adulto e romântico nesta ficha" /><p className="form-help">Quando ligado, mantém avaliações íntimas, mídias adultas, tags de aparência e flerte/conteúdo adulto nas conversas ocultos, independentemente da idade. A conversa continua disponível em tom leve.</p></div>}
         <div className="friendship-level">
           <div><h3>Nível de amizade</h3><p>Este dado é independente da avaliação e nunca altera a nota geral.</p></div>
           <div className="friendship-control"><input type="range" min="0" max="5" step="1" value={person.friendshipLevel || 0} aria-label="Nível de amizade" onChange={e => field('friendshipLevel', Number(e.target.value))} /><div>{FRIENDSHIP_LEVELS.map(level => <button type="button" key={level.value} className={(person.friendshipLevel || 0) === level.value ? 'active' : ''} onClick={() => field('friendshipLevel', level.value)} aria-label={level.label}>{level.value}</button>)}</div><strong>{friendshipLabel(person.friendshipLevel)}</strong></div>

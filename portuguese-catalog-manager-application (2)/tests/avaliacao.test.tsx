@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CatalogProvider, useCatalog } from '../src/context';
-import { emptyData, getDefaultPerson, normalizeData, RATING_BLOCKS, RATING_FIELDS, STORAGE_KEY, resumoBlocos, resumoDaAvaliacao, valoresDaAvaliacao, visibleRatingFields } from '../src/store';
-import type { AppData, Person } from '../src/types';
+import { emptyData, getDefaultPerson, isAdult, normalizeData, RATING_BLOCKS, RATING_FIELDS, STORAGE_KEY, resumoBlocos, resumoDaAvaliacao, valoresDaAvaliacao, visibleRatingFields } from '../src/store';
+import { INTIMATE_MIN_AGE, type AppData, type Person } from '../src/types';
 
 function pessoaBase(over: Partial<Person> = {}): Person {
   const p = getDefaultPerson();
@@ -20,6 +20,13 @@ describe('blocos da avaliação (mesmos campos, organizados)', () => {
   it('mantém peitos, bunda e quadril como critérios somente +18', () => {
     const adult = RATING_FIELDS.filter(f => f.adult).map(f => f.key).sort();
     expect(adult).toEqual(['bunda', 'peitos', 'quadril'].sort());
+  });
+
+  it('mantém o limite adulto em 18 para ficha, mídia e conversa', () => {
+    expect(INTIMATE_MIN_AGE).toBe(18);
+    expect(isAdult(pessoaBase({ idade: 1 }))).toBe(false);
+    expect(isAdult(pessoaBase({ idade: 17 }))).toBe(false);
+    expect(isAdult(pessoaBase({ idade: 18 }))).toBe(true);
   });
 
   it('oculta os critérios +18 quando a ficha não é adulta', () => {

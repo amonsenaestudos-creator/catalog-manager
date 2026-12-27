@@ -7,7 +7,8 @@ import {
   planOpening, planReply, planSpontaneous, sugerirAberturas, sugerirRespostas, tomEfetivo, TONS, tonsDisponiveis,
 } from "../src/lib/dialogue";
 import { textoParaBolhas } from "../src/lib/ia";
-import { emptyData } from "../src/store";
+import { emptyData, isAdult } from "../src/store";
+import { analisarRelacao, motivoDoLimite } from "../src/lib/relacao";
 
 function ficha(ajustes: Partial<Person> = {}): Person {
   const base = getDefaultPerson();
@@ -65,6 +66,17 @@ describe("persona derivada da ficha", () => {
     expect(plano.desviado).toBe(true);
     expect(plano.bolhas[0].texto).toMatch(/não é por aí|fala de outra coisa|fingir/i);
     expect(plano.afinidade).toBeLessThan(estado.afinidade + 1);
+  });
+
+  it("bloqueio manual da ficha corta critérios adultos e flerte em todas as telas", () => {
+    const person = ficha({ idade: 27, bloqueioConteudoAdulto: true });
+    const persona = buildPersona(person);
+    const relacao = analisarRelacao(person, [person], { ownerAge: 29 });
+    expect(isAdult(person)).toBe(false);
+    expect(persona.adulta).toBe(false);
+    expect(relacao.flertePermitido).toBe(false);
+    expect(relacao.adultoPermitido).toBe(false);
+    expect(motivoDoLimite(relacao)).toMatch(/bloqueio manual/i);
   });
 
   it("mantém o tom provocante travado enquanto a química é baixa", () => {
