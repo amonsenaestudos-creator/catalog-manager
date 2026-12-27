@@ -29,8 +29,10 @@ export default function Home() {
   const ctx = useCatalog(), { data } = ctx;
   const [slide, setSlide] = useState(0); const [paused, setPaused] = useState(false);
   useEffect(() => { if (paused || data.settings.reducedMotion) return; const timer = setInterval(() => setSlide(s => (s + 1) % slides.length), 6500); return () => clearInterval(timer); }, [paused, data.settings.reducedMotion]);
-  const people = useMemo(() => data.people.filter(isActive), [data.people]); const ranking = useMemo(() => rankedPeople(people).slice(0, 5), [people]);
-  const recent = [...people].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4); const favorites = people.filter(p => p.favorite).slice(0, 5);
+  const people = useMemo(() => data.people.filter(isActive), [data.people]);
+  const ranking = useMemo(() => rankedPeople(people).slice(0, 5), [people]);
+  const recent = useMemo(() => [...people].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4), [people]);
+  const favorites = useMemo(() => people.filter(p => p.favorite).slice(0, 5), [people]);
   const random = () => { if (people.length) ctx.openPerson(people[Math.floor(Math.random() * people.length)]); };
   const abertos = data.reminders.filter(item => !item.concluido).length;
 

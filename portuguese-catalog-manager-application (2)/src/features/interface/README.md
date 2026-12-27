@@ -24,6 +24,7 @@ cada função?".
 | `components/BarraDeAcoes.tsx` | A barra contextual (primárias + "⋯"). |
 | `components/MenuMais.tsx` | O menu agrupado: painel no computador, folha no celular. |
 | `components/Revelar.tsx` | A seção que começa fechada com a contagem e abre com o conteúdo. |
+| `catalog-finish.css` | Refinamentos locais de contraste, foco e hierarquia visual das telas principais; importado depois dos estilos-base como camada de acabamento. |
 
 ## Regras que este domínio garante
 

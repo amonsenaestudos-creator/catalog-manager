@@ -66,3 +66,12 @@ No Catalog Manager, mantive o título de tela persistente no topo e as ações c
 2. Fazer screenshots comparativos do Início, Catálogo, Agenda, ficha, Conversas e Ajustes em tamanhos móveis e desktop.
 3. Corrigir achados de contraste/overflow confirmados visualmente; só então mudar a hierarquia estrutural das demais páginas.
 4. Repetir a auditoria com conteúdo curto, dados longos, imagens ausentes, fonte ampliada, teclado aberto e tema claro.
+
+## Etapa incremental posterior
+
+- A identidade final agora usa lilás/roxo no tema escuro e violeta no tema claro; dourado permanece como cor secundária. Removi o degradê global de fundo para reduzir decoração sem função.
+- O token de metadados `--faint` foi ajustado para contraste mínimo AA (4,5:1) sobre a superfície de cada tema; há teste automatizado do cálculo.
+- O painel, as avaliações, as prévias das Tier Lists e a barra de ferramentas da galeria receberam refinamentos localizados, com foco visível e quebra mobile dedicada. A ordem visual 2º–1º–3º do pódio permanece inalterada.
+- Os refinamentos foram movidos para `src/features/interface/catalog-finish.css`, carregado depois das folhas legadas. Isso estabelece uma área de domínio para migração gradual, sem reordenar o CSS antigo em bloco.
+- Início agora memoriza ranking, recentes e favoritos; o painel calcula o radar uma vez por conjunto de dados, evitando repetições em renderizações de estado local.
+- **Dívida mantida deliberadamente:** `base.css` (~332 KB) e `celular.css` (~130 KB) ainda têm regras duplicadas. A consolidação restante exige screenshots comparativos nos breakpoints e continua como próxima etapa separada; não foi declarada concluída sem inspeção visual desses casos.

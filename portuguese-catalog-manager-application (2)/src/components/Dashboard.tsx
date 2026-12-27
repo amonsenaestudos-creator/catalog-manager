@@ -29,7 +29,8 @@ export default function Dashboard() {
   const [radarPerson, setRadarPerson] = useState('');
   const radarCandidates = useMemo(() => data.people.filter(p => isActive(p) && calculateOverallRating(p.rating) > 0).sort((a, b) => getFinalScore(b) - getFinalScore(a)).slice(0, 30), [data.people]);
   const radarTarget = radarCandidates.find(p => p.id === radarPerson) || radarCandidates[0];
-  const axes = averageRadar(data).map(item => item.label);
+  const radar = useMemo(() => averageRadar(data), [data]);
+  const axes = radar.map(item => item.label);
 
   if (!data.people.length) return <div className="dashboard-page"><PageTitle eyebrow="Visão geral" title="Painel" description="Seus números, gráficos e conquistas em um só lugar." /><EmptyState icon={TrendingUp} title="O painel acende com a primeira ficha" description="Adicione pessoas, fotos e histórias para ver gráficos, médias e conquistas aqui." action="Adicionar pessoa" onAction={() => ctx.navigate('add')} /></div>;
 
@@ -73,7 +74,7 @@ export default function Dashboard() {
       <section className="panel"><SectionHeading icon={Users} title="Pizza por categoria" /><Donut slices={categories.slice(0, 8).map(slice => ({ label: slice.label, value: slice.value }))} centerLabel="categorias" centerValue={categories.length} /></section>
       <section className="panel"><SectionHeading icon={Trophy} title="Barras por faixa de nota" /><BarList items={ratingBands(data).map(band => ({ label: `${band.label} estrelas`, value: band.value }))} /><h3 className="panel-subtitle">Faixas de idade</h3><BarList items={ageBands(data).filter(band => band.value > 0).map(band => ({ label: `${band.label} anos`, value: band.value }))} /></section>
       <section className="panel"><SectionHeading icon={Sparkles} title="Radar de atributos" />
-        <Radar axes={axes} series={[{ name: 'Média do catálogo', values: averageRadar(data).map(item => item.value) }, ...(radarTarget ? [{ name: radarTarget.nome, values: Array.from({ length: axes.length }, (_, index) => radarTarget.rating[(['peitos', 'bunda', 'rosto', 'belezaGeral', 'corpo', 'cabelo', 'comportamento', 'quadril'] as const)[index]] || 0) }] : [])]} />
+        <Radar axes={axes} series={[{ name: 'Média do catálogo', values: radar.map(item => item.value) }, ...(radarTarget ? [{ name: radarTarget.nome, values: Array.from({ length: axes.length }, (_, index) => radarTarget.rating[(['peitos', 'bunda', 'rosto', 'belezaGeral', 'corpo', 'cabelo', 'comportamento', 'quadril'] as const)[index]] || 0) }] : [])]} />
         {radarCandidates.length > 1 && <select value={radarTarget?.id || ''} onChange={e => setRadarPerson(e.target.value)} aria-label="Comparar radar com uma pessoa"><option value="">Comparar com a média</option>{radarCandidates.map(person => <option key={person.id} value={person.id}>{person.nome}</option>)}</select>}
       </section>
       <section className="panel"><SectionHeading icon={Swords} title="Batalha de categorias" action="Ver ranking" onAction={() => ctx.navigate('ranking')} />
