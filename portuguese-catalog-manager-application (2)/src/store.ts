@@ -7,24 +7,23 @@ export const STORAGE_KEY = 'catalog_manager_data';
 export const JOURNAL_KEY = 'catalog_manager_pending_v3';
 export const DEFAULT_FILTER: CatalogFilter = { query: '', category: '', subcategory: '', tag: '', minimum: 0, photo: 'all', sort: 'recent', scope: 'active', incomplete: false, collection: '', hair: '', height: '', ageMin: null, ageMax: null, rarity: '', folderOnly: false };
 export const RATING_FIELDS = [
-  { key: 'peitos', label: 'Peitos', weight: 1, adult: true },
-  { key: 'bunda', label: 'Bunda', weight: 1, adult: true },
   { key: 'rosto', label: 'Rosto', weight: 1.3, adult: false },
   { key: 'belezaGeral', label: 'Beleza geral', weight: 1.5, adult: false },
-  // Corpo é uma avaliação geral e fica sempre disponível.
-  // Somente peitos, bunda e quadril aguardam idade adulta na ficha.
+  // Critérios de convivência e aparência não íntima; critérios antigos permanecem
+  // no formato salvo por compatibilidade, mas deixam de ser exibidos ou pontuados.
   { key: 'corpo', label: 'Corpo', weight: 1.1, adult: false },
   { key: 'cabelo', label: 'Cabelo', weight: 0.9, adult: false },
   { key: 'comportamento', label: 'Comportamento', weight: 1, adult: false },
-  { key: 'quadril', label: 'Quadril', weight: 0.8, adult: true },
 ] as const;
+/** Campos corporais íntimos legados: preservados em dados e backups, nunca expostos nem pontuados. */
+const CAMPOS_AVALIACAO_LEGADOS = ['peitos', 'bunda', 'quadril'] as const;
 /**
  * Blocos da avaliação: os mesmos campos de sempre, organizados para
  * preencher e ler em vez de uma lista solta.
  */
 export const RATING_BLOCKS = [
   { id: 'beleza', label: 'Aparência geral', keys: ['belezaGeral'] as const },
-  { id: 'fisicas', label: 'Características físicas', keys: ['rosto', 'cabelo', 'corpo', 'peitos', 'bunda', 'quadril'] as const },
+  { id: 'fisicas', label: 'Características físicas', keys: ['rosto', 'cabelo', 'corpo'] as const },
   { id: 'comportamento', label: 'Comportamento', keys: ['comportamento'] as const },
 ] as const;
 
@@ -350,7 +349,7 @@ export function normalizePerson(value: unknown): Person {
   result.idade = p.idade === null || p.idade === undefined || p.idade === '' ? null : Math.max(0, Math.min(120, Math.floor(numeric(p.idade))));
   result.bloqueioConteudoAdulto = p.bloqueioConteudoAdulto === true;
   const r = object(p.rating);
-  for (const key of ['overall', ...RATING_FIELDS.map(f => f.key)] as (keyof Rating)[]) Object.assign(result.rating, { [key]: Math.max(0, Math.min(5, numeric(r[key]))) });
+  for (const key of ['overall', ...RATING_FIELDS.map(f => f.key), ...CAMPOS_AVALIACAO_LEGADOS] as (keyof Rating)[]) Object.assign(result.rating, { [key]: Math.max(0, Math.min(5, numeric(r[key]))) });
   result.rating.mode = r.mode === 'manual' ? 'manual' : 'weighted';
   result.rating.overall = calculateOverallRating(result.rating);
   result.tags = [...new Set(strings(p.tags))];
@@ -379,7 +378,7 @@ export function normalizePerson(value: unknown): Person {
     const values = object(h.values);
     if (Object.keys(values).length) {
       const limpo: Partial<Rating> = {};
-      for (const key of RATING_FIELDS.map(f => f.key)) { const n = numeric(values[key]); if (n > 0) limpo[key] = Math.min(5, n); }
+      for (const key of [...RATING_FIELDS.map(f => f.key), ...CAMPOS_AVALIACAO_LEGADOS]) { const n = numeric(values[key]); if (n > 0) limpo[key] = Math.min(5, n); }
       if (Object.keys(limpo).length) snapshot.values = limpo;
     }
     return snapshot;

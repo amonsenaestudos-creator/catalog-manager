@@ -98,21 +98,13 @@ describe('métricas → proporções', () => {
     expect(neutra.cintura).toBeCloseTo(semNota.cintura, 6);
   });
 
-  it('cada critério mexe no lugar certo', () => {
+  it('somente critérios não íntimos influenciam as proporções ilustrativas', () => {
     const base = ficha({ altura: '1,70 m' });
     const neutra = lerForma(base).proporcoes;
-    const peituda = lerForma({ ...base, rating: { ...base.rating, peitos: 5 } }).proporcoes;
-    const quadriluda = lerForma({ ...base, rating: { ...base.rating, quadril: 5 } }).proporcoes;
+    const comNotasIntimas = lerForma({ ...base, rating: { ...base.rating, peitos: 5, bunda: 5, quadril: 5 } }).proporcoes;
     const cabeluda = lerForma({ ...base, rating: { ...base.rating, cabelo: 5 } }).proporcoes;
-    const bunduda = lerForma({ ...base, rating: { ...base.rating, bunda: 5 } }).proporcoes;
-    // Peito e bunda são peças próprias do modelo: a nota vira o tamanho delas.
-    expect(peituda.seios).toBeGreaterThan(neutra.seios);
-    expect(bunduda.gluteos).toBeGreaterThan(neutra.gluteos);
-    expect(quadriluda.quadril).toBeGreaterThan(neutra.quadril);
+    expect(comNotasIntimas).toEqual(neutra);
     expect(cabeluda.cabeloVolume).toBeGreaterThan(neutra.cabeloVolume);
-    // E nada vaza para o lado errado.
-    expect(peituda.quadril).toBeCloseTo(neutra.quadril, 6);
-    expect(bunduda.seios).toBeCloseTo(neutra.seios, 6);
   });
 
   it('altura e tipo de corpo mudam a escala e a base', () => {
@@ -130,12 +122,12 @@ describe('métricas → proporções', () => {
     const pessoa = ficha({ altura: '1,55', tipoCorpo: 'atlético', rating: { ...getDefaultPerson().rating, peitos: 4, rosto: 5, comportamento: 4 } });
     const { explicacoes, proporcoes } = lerForma(pessoa);
     const porRotulo = new Map(explicacoes.map(item => [item.rotulo, item]));
-    expect(porRotulo.get('Peitos')?.muda).toBe(true);
+    expect(porRotulo.has('Peitos')).toBe(false);
     expect(porRotulo.get('Rosto')?.muda).toBe(false);
     expect(porRotulo.get('Comportamento')?.muda).toBe(false);
     // O que não muda a forma é nomeado, para a tela poder explicar.
     expect(Object.keys(CRITERIOS_FORA_DA_FORMA)).toEqual(['rosto', 'belezaGeral', 'comportamento']);
-    expect(Object.keys(CRITERIOS_DE_FORMA)).toEqual(['peitos', 'bunda', 'quadril', 'corpo', 'cabelo']);
+    expect(Object.keys(CRITERIOS_DE_FORMA)).toEqual(['corpo', 'cabelo']);
     // Altura guardada como medida não é estimativa; a proporção declara isso.
     expect(proporcoes.alturaEstimada).toBe(false);
     expect(resumoDaForma(proporcoes)).toContain('1,55 m');
@@ -191,35 +183,16 @@ describe('malha: o corpo como superfície', () => {
     expect(malha.normais[melhor * 3 + 2]).toBeGreaterThan(0.2);
   });
 
-  it('o peito cresce para a frente, e não para os lados', () => {
-    const comPeito = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, peitos: 5 } }));
-    const semPeito = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, peitos: 1 } }));
-    const frenteDe = (malha: Malha) => {
-      let z = -Infinity, x = 0;
-      for (let i = 0; i < malha.posicoes.length / 3; i++) {
-        const y = malha.posicoes[i * 3 + 1];
-        if (Math.abs(y - 0.73 * 1.7) < 0.02 && malha.posicoes[i * 3 + 2] > z) { z = malha.posicoes[i * 3 + 2]; x = Math.abs(malha.posicoes[i * 3]); }
-      }
-      return { z, x };
-    };
-    const cheio = frenteDe(comPeito), vazio = frenteDe(semPeito);
-    // O peito empurra a frente; a largura do corpo mal muda.
-    expect(cheio.z - vazio.z).toBeGreaterThan(0.012);
-    expect(Math.abs(cheio.x - vazio.x)).toBeLessThan(0.05);
+  it('notas íntimas legadas não alteram a malha do avatar', () => {
+    const comNotaAlta = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, peitos: 5, bunda: 5, quadril: 5 } }));
+    const comNotaBaixa = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, peitos: 1, bunda: 1, quadril: 1 } }));
+    expect(comNotaAlta.posicoes).toEqual(comNotaBaixa.posicoes);
   });
 
-  it('a bunda cresce para trás, na altura do quadril', () => {
-    const comBunda = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, bunda: 5 } }));
-    const semBunda = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, bunda: 1 } }));
-    const atrasDe = (malha: Malha) => {
-      let z = Infinity;
-      for (let i = 0; i < malha.posicoes.length / 3; i++) {
-        const y = malha.posicoes[i * 3 + 1];
-        if (Math.abs(y - 0.53 * 1.7) < 0.03 && malha.posicoes[i * 3 + 2] < z) z = malha.posicoes[i * 3 + 2];
-      }
-      return z;
-    };
-    expect(atrasDe(semBunda) - atrasDe(comBunda)).toBeGreaterThan(0.012);
+  it('a geometria não revela nem reproduz notas íntimas legadas', () => {
+    const comNotaIntima = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, bunda: 5, peitos: 5 } }));
+    const semNotaIntima = malhaDaPessoa(proporcoesDe({ rating: { ...ficha().rating, bunda: 0, peitos: 0 } }));
+    expect(comNotaIntima.posicoes).toEqual(semNotaIntima.posicoes);
   });
 
   it('a roupa é decidida por região: manga, barra, saia e bota', () => {
@@ -406,7 +379,7 @@ describe('figura na ficha', () => {
     expect(botao.getAttribute('aria-pressed')).toBe('true');
     expect(botao.textContent).toContain('Cores da ficha');
     // O aviso continua dizendo de onde a figura vem — cor não é forma.
-    expect(secao.querySelector('.figura-aviso')?.textContent).toContain('tom de pele');
+    expect(secao.querySelector('.figura-aviso')?.textContent).toContain('nota geral de corpo');
     expect(secao.querySelector('.figura-aviso')?.textContent).toContain('estilo de roupa');
   });
 
@@ -414,7 +387,7 @@ describe('figura na ficha', () => {
     const pessoa = ficha({ altura: '1,72 m', tipoCorpo: 'atlético', rating: { ...getDefaultPerson().rating, peitos: 4.5, rosto: 5 } });
     renderRTL(<CatalogProvider><FichaDeTeste pessoa={pessoa} /></CatalogProvider>);
     const notas = document.querySelector('.figura-notas') as HTMLElement;
-    expect(notas.textContent).toContain('Peito');
+    expect(notas.textContent).not.toContain('Peito');
     expect(notas.textContent).toContain('Fora da forma');
     // Rosto tem nota, mas não vira geometria: não aparece entre os que mudam.
     const itens = [...notas.querySelectorAll('li')].map(li => li.textContent || '');

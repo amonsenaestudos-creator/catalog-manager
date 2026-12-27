@@ -118,7 +118,7 @@ A conversa com cada pessoa vive na ficha (**Conversar**) e é montada na hora a 
 - Ao importar um JSON, categorias, subcategorias, etiquetas e localizações que ainda não existem no sistema são **criadas automaticamente**. Nada é substituído: uma categoria de mesmo nome reaproveita o registro atual.
 - O registro automático também acontece para referências citadas em tierlists, filtros salvos, modelos de cadastro e rascunhos.
 - A importação não tem limite de tamanho. O arquivo é lido em partes, com progresso percentual na tela, e o resumo mostra o tamanho, as contagens e o que foi adicionado automaticamente.
-- Os campos íntimos (avaliações de peitos, bunda e quadril, e a classificação de mídia adulta) continuam aparecendo somente quando a ficha informa 18 anos ou mais. Todas as outras funções — idade, cabelo, corpo, roupa, etiquetas comuns, notas, fotos normais, pastas e quadros — ficam sempre disponíveis.
+- Os critérios avaliativos íntimos antigos (peitos, bunda e quadril) não aparecem mais, não entram nas médias/rankings nem influenciam a figura 3D. Seus valores legados continuam preservados no formato salvo para compatibilidade com dados e backups antigos. Conteúdo adulto de mídia e conversa mantém barreira de 18 anos.
 - A avaliação de **Corpo** passou a ser geral e não depende mais da idade.
 
 ## Sons e comemorações
