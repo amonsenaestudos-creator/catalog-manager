@@ -1,10 +1,12 @@
 /* ORBE-inspired finish: calm hierarchy, solid surfaces, editorial headings. */
 :root {
-  --line: #302d33;
-  --line-hover: #48434b;
-  --accent: #c8a887;
-  --accent-soft: #c8a88718;
-  --pink: #d6a3a9;
+  --faint: #918a99;
+  --line: #302d3a;
+  --line-hover: #51445e;
+  --accent: #c4a0e6;
+  --accent-soft: #c4a0e61c;
+  --pink: #e3a1c4;
+  --gold: #daba7d;
 }
 :root.light {
   --bg: #f2f3ef;
@@ -16,17 +18,14 @@
   --line-hover: #c4cbc1;
   --txt: #27302a;
   --muted: #66716a;
-  --faint: #858f87;
-  --accent: #547661;
-  --accent-soft: #54766115;
-  --pink: #9f6f73;
+  --faint: #69736b;
+  --accent: #76549c;
+  --accent-soft: #76549c18;
+  --pink: #9f6688;
   --gold: #947741;
   color-scheme: light;
 }
-body {
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--surface) 34%, transparent), transparent 230px);
-  background-attachment: fixed;
-}
+body { background-image: none; }
 .mobile-dock-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mobile-dock-options button { min-width: 0; min-height: 46px; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); background: var(--surface); text-align: left; }
 .mobile-dock-options button.selected { border-color: color-mix(in srgb, var(--accent) 48%, var(--line)); color: var(--accent); background: var(--accent-soft); }

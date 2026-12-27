@@ -102,6 +102,35 @@ interface CatalogContext {
 const Context = createContext<CatalogContext | null>(null);
 export function useCatalog() { const context = useContext(Context); if (!context) throw new Error('CatalogProvider ausente.'); return context; }
 
+const normalizeBlockedText = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
+const NOME_BLOQUEADO_GLOBAL = normalizeBlockedText('Sandy Barcellar');
+
+/** Visão de leitura: oculta fichas e registros associados sem apagar nada do armazenamento. */
+export function hideBlockedPersonData(source: AppData): AppData {
+  const ids = new Set(source.people.filter(person => normalizeBlockedText(`${person.nome} ${person.apelido || ''}`).includes(NOME_BLOQUEADO_GLOBAL)).map(person => person.id));
+  if (!ids.size) return source;
+  const mentions = (item: unknown): boolean => {
+    if (typeof item === 'string') return normalizeBlockedText(item).includes(NOME_BLOQUEADO_GLOBAL);
+    if (Array.isArray(item)) return item.some(mentions);
+    if (!item || typeof item !== 'object') return false;
+    return Object.entries(item as Record<string, unknown>).some(([key, value]) =>
+      (key === 'personId' && typeof value === 'string' && ids.has(value)) ||
+      ((key === 'personIds' || key === 'participantIds') && Array.isArray(value) && value.some(id => typeof id === 'string' && ids.has(id))) ||
+      mentions(value));
+  };
+  const result = { ...source } as AppData;
+  for (const [key, value] of Object.entries(source)) {
+    if (Array.isArray(value)) (result as unknown as Record<string, unknown>)[key] = value.filter(item => !mentions(item));
+    else if (value && typeof value === 'object') {
+      const entries = Object.entries(value as Record<string, unknown>);
+      if (entries.some(([id, item]) => ids.has(id) || mentions(item))) {
+        (result as unknown as Record<string, unknown>)[key] = Object.fromEntries(entries.filter(([id, item]) => !ids.has(id) && !mentions(item)));
+      }
+    }
+  }
+  return result;
+}
+
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(emptyData);
   const current = useRef(data);
@@ -499,6 +528,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     }
     lastLevel.current = level.level;
   }, [level.level, level.title, ready, authenticated, demo, commit, notify, pushCelebration]);
+  const visibleData = useMemo(() => hideBlockedPersonData(data), [data]);
   const togglePinned = useCallback((id: string) => {
     const person = current.current.people.find(p => p.id === id);
     if (!person) return;
@@ -506,7 +536,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   return <Context.Provider value={{
-    data, ready, authenticated, demo, page, filter, setFilter, navigate, selectedId, openPerson, openRequest, setOpenRequest, closePerson: () => setSelectedId(null), chatPersonId, openChat, closeChat,
+    data: visibleData, ready, authenticated, demo, page, filter, setFilter, navigate, selectedId, openPerson, openRequest, setOpenRequest, closePerson: () => setSelectedId(null), chatPersonId, openChat, closeChat,
     quickOpen, setQuickOpen, compareIds, setCompareIds, commandOpen, setCommandOpen, privacy, setPrivacy, panic, setPanic, blur, setBlur,
     commit, savePerson, saveDraft, discardDraft, changePeople, trashPeople, restorePeople, deletePermanently, duplicate, seenToday,
     login, logout, enterDemo, undo, redo, canUndo: !!past.current.length, canRedo: !!future.current.length, status, lastSavedAt, retrySave: flush,

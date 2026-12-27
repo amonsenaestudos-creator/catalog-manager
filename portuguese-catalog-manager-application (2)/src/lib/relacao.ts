@@ -72,6 +72,8 @@ export interface Relacao {
   flertePermitido: boolean;
   /** Pode existir conteúdo adulto (só com modo adulto ligado e química alta). */
   adultoPermitido: boolean;
+  /** A ficha tem um bloqueio manual de conteúdo adulto/romântico. */
+  bloqueioConteudoAdulto: boolean;
   /** Nível de amizade 0-5 da ficha. */
   amizade: number;
   /** Ela já trata você como amiga(o) próxima(o)? */
@@ -159,6 +161,7 @@ export function analisarRelacao(person: Person, people: Person[], settings?: { o
   const vinculo = person.vinculoComigo || '';
   const familiar = vinculoComigoEhFamilia(vinculo);
   const adolescente = idadeDela !== null && idadeDela < 18;
+  const bloqueioConteudoAdulto = person.bloqueioConteudoAdulto === true;
 
   const euMenor = minhaIdade !== null && minhaIdade < IDADE_MINIMA_CLIMA;
   // Dois adultos: a idade dela não decide o que pode ou não acontecer no papo.
@@ -183,7 +186,7 @@ export function analisarRelacao(person: Person, people: Person[], settings?: { o
   // nem todo mundo é adulto (você menor de idade ou idade não informada).
   const bloqueioFamiliar = familiar || vinculo === 'lider' || vinculo === 'professora';
   const tiaBloqueia = ehTia && !ambosAdultos;
-  const flertePermitido = !veCrianca && !euMenor && !bloqueioFamiliar && !adolescente && vinculoComigoPermiteRomance(vinculo) && idadeDela !== null && idadeDela >= IDADE_MINIMA_CLIMA && !(tiaBloqueia && diferenca !== null && diferenca >= 8);
+  const flertePermitido = !bloqueioConteudoAdulto && !veCrianca && !euMenor && !bloqueioFamiliar && !adolescente && vinculoComigoPermiteRomance(vinculo) && idadeDela !== null && idadeDela >= IDADE_MINIMA_CLIMA && !(tiaBloqueia && diferenca !== null && diferenca >= 8);
   const adultoPermitido = flertePermitido && !(tiaBloqueia && (diferenca === null || diferenca >= 6));
 
   const tratamento = veCrianca
@@ -222,6 +225,7 @@ export function analisarRelacao(person: Person, people: Person[], settings?: { o
   if (minhaIdade !== null) partes.push(`você tem ${minhaIdade}`);
   if (diferenca !== null && diferenca !== 0) partes.push(`${Math.abs(diferenca)} ano(s) ${diferenca > 0 ? 'mais velha' : 'mais nova'}`);
   partes.push(`amizade nível ${amizade} (${['ainda não conheço bem', 'conhecida', 'contato ocasional', 'amizade em construção', 'amiga próxima', 'amizade muito próxima'][amizade]})`);
+  if (bloqueioConteudoAdulto) partes.push('bloqueio manual de conteúdo adulto e romântico nesta ficha');
   if (familiar) partes.push(`vínculo: ${vinculoComigoLabel(vinculo)}`);
   if (veCrianca) partes.push('ela fala com você como quem cuida de uma criança');
   else if (euMenor) partes.push('você é menor de idade: o papo fica na amizade, sem clima adulto');
@@ -247,6 +251,7 @@ export function analisarRelacao(person: Person, people: Person[], settings?: { o
     adolescente,
     flertePermitido,
     adultoPermitido,
+    bloqueioConteudoAdulto,
     amizade,
     amizadeProxima: amizade >= AMIZADE_PROXIMA,
     tratamento,
@@ -260,6 +265,7 @@ export function analisarRelacao(person: Person, people: Person[], settings?: { o
 
 /** Uma linha explicando por que a conversa está travada (usada nos avisos). */
 export function motivoDoLimite(relacao: Relacao): string {
+  if (relacao.bloqueioConteudoAdulto) return 'Bloqueio manual nesta ficha: conversa sempre leve, sem flerte nem conteúdo adulto.';
   if (relacao.familiar) return `Vínculo de família (${relacao.vinculoComigo}): por aqui a conversa fica no carinho e no conselho.`;
   if (relacao.veCrianca) return `Ela é ${relacao.diferenca} anos mais velha e fala com você como criança: nada de romance nessa conversa.`;
   if (relacao.euMenor) return 'Você é menor de idade: por aqui a conversa fica na amizade, sem conteúdo adulto.';
