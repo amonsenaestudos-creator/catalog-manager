@@ -20,6 +20,9 @@ import { corteDaRoupa, familiaDoCabelo, semAcento, silhuetaDe, type FamiliaDeCab
 
 /** Os critérios que mexem no desenho, e como cada um pesa. */
 export const CRITERIOS_DE_FORMA: Record<string, { papel: string; rotulo: string }> = {
+  peitos: { papel: 'seios', rotulo: 'Seios' },
+  bunda: { papel: 'gluteos', rotulo: 'Glúteos' },
+  quadril: { papel: 'quadril', rotulo: 'Quadril (largura)' },
   corpo: { papel: 'volume', rotulo: 'Corpo' },
   cabelo: { papel: 'cabeloVolume', rotulo: 'Cabelo' },
 };
@@ -89,7 +92,7 @@ export interface LeituraDaForma {
 
 const MEIO = 3;
 /** Quanto cada passo de nota (0–5) mexe numa medida. Sensibilidade por critério. */
-const SENSIBILIDADE: Record<string, number> = { corpo: 0.07, cabelo: 0.16 };
+const SENSIBILIDADE: Record<string, number> = { peitos: 0.075, bunda: 0.09, quadril: 0.085, corpo: 0.07, cabelo: 0.16 };
 
 /** Base de uma pessoa de 1,70 m com notas neutras: meia-larguras e meia-profundidades em metros.
  *  São medidas de gente de verdade, não chutes: ombro 40 cm, cintura 25, quadril 35. */
@@ -148,15 +151,18 @@ export function lerForma(person: Person): LeituraDaForma {
     : silhueta === 'masculina' ? { ombros: 1.06, cintura: 1.0, quadril: 0.95 }
       : { ombros: 1, cintura: 1, quadril: 1 };
   const ombros = largura(BASE.ombros * tipo.ombros) * peso.ombros;
-  const quadril = largura(BASE.quadril * tipo.quadril) * peso.quadril;
+  const quadril = largura(BASE.quadril * tipo.quadril) * passoDaNota(nota(person, 'quadril'), 'quadril') * peso.quadril;
+  const passoPeito = passoDaNota(nota(person, 'peitos'), 'peitos');
+  const passoBunda = passoDaNota(nota(person, 'bunda'), 'bunda');
   const peito = largura(BASE.peito);
   const cintura = largura(BASE.cintura * tipo.cintura) * peso.cintura;
   const profundidadePeito = arredondar(BASE.profundidadePeito * escala * volume, 4);
   const profundidadeCintura = arredondar(BASE.profundidadeCintura * escala * volume, 4);
   const profundidadeQuadril = arredondar(BASE.profundidadeQuadril * escala * volume * 0.88, 4);
-  // Proporções genéricas da figura vestida; notas íntimas legadas nunca alteram o modelo.
-  const seios = arredondar(altura * 0.0255, 4);
-  const gluteos = arredondar(altura * 0.027, 4);
+  // Seios e glúteos são peças de verdade no modelo: é o que faz o peito aparecer
+  // no perfil e a bunda aparecer de lado, em vez de só mexer na silhueta de frente.
+  const seios = arredondar(altura * 0.0255 * passoPeito, 4);
+  const gluteos = arredondar(altura * 0.027 * passoBunda, 4);
   const cabeloVolume = passoDaNota(nota(person, 'cabelo'), 'cabelo');
   const roupa = corteDaRoupa(person);
 

@@ -871,7 +871,7 @@ export const TAG_OPTIONS = [
 // Valores antigos são limpos na leitura dos dados.
 export const RETIRED_SUBCATEGORY_VALUES = ['6ano', '7ano', '8ano', '9ano', '1em'];
 
-// Mantém o limite adulto em 18 para recursos de mídia e conversa; campos avaliativos íntimos ficam somente por compatibilidade legada.
+// Usado para liberar os campos íntimos somente quando a ficha informa 18 anos ou mais.
 export const INTIMATE_MIN_AGE = 18;
 
 export const TIER_CATEGORY_OPTIONS = [

@@ -3,7 +3,7 @@ import type { Person } from '../types';
 import { motion, useMotionValue, useTransform, PanInfo } from 'framer-motion';
 import { ArrowLeft, Eye, Heart, RefreshCw, Scale, Sparkles, Swords, X, Zap } from 'lucide-react';
 import { useCatalog } from '../context';
-import { calculateOverallRating, formatDate, getFinalScore, isActive, locationLabel, RARITY_LABELS, rarityFor, RATING_FIELDS } from '../store';
+import { calculateOverallRating, formatDate, getFinalScore, isActive, locationLabel, RARITY_LABELS, rarityFor } from '../store';
 import { averageRadar, duelRanking } from '../lib/stats';
 import { ChampionBelt } from './Celebrations';
 import { Avatar, Button, EmptyState, PageTitle, SectionHeading } from './ui';
@@ -104,7 +104,7 @@ function DuelMode({ pool, axes }: { pool: Person[]; axes: string[] }) {
   </div>;
 }
 
-const RATING_KEYS = RATING_FIELDS.map(field => field.key);
+const RATING_KEYS = ['peitos', 'bunda', 'rosto', 'belezaGeral', 'corpo', 'cabelo', 'comportamento', 'quadril'] as const;
 const formatNumberSafe = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 function randomPair(length: number): [number, number] {
   if (length < 2) return [0, 0];

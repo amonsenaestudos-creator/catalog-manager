@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CatalogProvider, useCatalog } from '../src/context';
-import { emptyData, getDefaultPerson, isAdult, normalizeData, calculateOverallRating, RATING_BLOCKS, RATING_FIELDS, STORAGE_KEY, resumoBlocos, resumoDaAvaliacao, valoresDaAvaliacao, visibleRatingFields } from '../src/store';
+import { emptyData, getDefaultPerson, isAdult, normalizeData, RATING_BLOCKS, RATING_FIELDS, STORAGE_KEY, resumoBlocos, resumoDaAvaliacao, valoresDaAvaliacao, visibleRatingFields } from '../src/store';
 import { INTIMATE_MIN_AGE, type AppData, type Person } from '../src/types';
 
 function pessoaBase(over: Partial<Person> = {}): Person {
@@ -11,26 +11,15 @@ function pessoaBase(over: Partial<Person> = {}): Person {
 }
 
 describe('blocos da avaliação (mesmos campos, organizados)', () => {
-  it('cobre os 5 critérios ativos exatamente uma vez, sem inventar categoria', () => {
+  it('cobre os 8 critérios existentes exatamente uma vez, sem inventar categoria', () => {
     const chaves = RATING_BLOCKS.flatMap(b => [...b.keys]);
     expect(chaves.sort()).toEqual(RATING_FIELDS.map(f => f.key).sort());
     expect(new Set(chaves).size).toBe(chaves.length);
   });
 
-  it('não expõe critérios íntimos na avaliação nem nos critérios configuráveis', () => {
-    for (const key of ['peitos', 'bunda', 'quadril']) {
-      expect(RATING_FIELDS.some(field => field.key === key)).toBe(false);
-      expect(visibleRatingFields().some(field => field.key === key)).toBe(false);
-    }
-  });
-
-  it('ignora notas íntimas antigas no cálculo sem apagá-las da ficha', () => {
-    const rating = { ...pessoaBase().rating, rosto: 4, peitos: 5, bunda: 5, quadril: 5 };
-    expect(calculateOverallRating(rating)).toBe(4);
-    const normalized = normalizeData({ ...emptyData(), people: [pessoaBase({ rating })] }).people[0];
-    expect(normalized.rating.peitos).toBe(5);
-    expect(normalized.rating.bunda).toBe(5);
-    expect(normalized.rating.quadril).toBe(5);
+  it('mantém peitos, bunda e quadril como critérios somente +18', () => {
+    const adult = RATING_FIELDS.filter(f => f.adult).map(f => f.key).sort();
+    expect(adult).toEqual(['bunda', 'peitos', 'quadril'].sort());
   });
 
   it('mantém o limite adulto em 18 para ficha, mídia e conversa', () => {
@@ -44,15 +33,15 @@ describe('blocos da avaliação (mesmos campos, organizados)', () => {
     const p = pessoaBase({ idade: 17 });
     const resumo = resumoDaAvaliacao(p);
     const totais = resumo.blocos.reduce((a, b) => a + b.total, 0);
-    expect(totais).toBe(5); // critérios íntimos não entram no resumo, qualquer que seja a idade
+    expect(totais).toBe(5); // 8 menos peitos, bunda e quadril
   });
 });
 
 describe('critérios configuráveis (settings.ratingFields)', () => {
-  it('sem configuração mostra os 5 critérios respeitosos ativos', () => {
-    expect(visibleRatingFields().length).toBe(5);
-    expect(visibleRatingFields(undefined).length).toBe(5);
-    expect(visibleRatingFields({ ratingFields: [] }).length).toBe(5);
+  it('sem configuração mostra os 8 critérios', () => {
+    expect(visibleRatingFields().length).toBe(8);
+    expect(visibleRatingFields(undefined).length).toBe(8);
+    expect(visibleRatingFields({ ratingFields: [] }).length).toBe(8);
   });
 
   it('respeita a lista configurada e o resumo só conta o que aparece', () => {
@@ -80,7 +69,7 @@ describe('médias por bloco', () => {
     const resumo = resumoDaAvaliacao(p);
     expect(resumo.overall).toBeGreaterThan(0);
     expect(resumo.preenchidos).toBe(4);
-    expect(resumo.total).toBe(5);
+    expect(resumo.total).toBe(8);
     expect(resumo.blocos.map(b => b.id)).toEqual(['beleza', 'fisicas', 'comportamento']);
   });
 });
@@ -90,7 +79,7 @@ describe('histórico: valores e comentário', () => {
     const p = pessoaBase({ rating: { ...pessoaBase().rating, rosto: 9, bunda: 1, mode: 'manual' as const } });
     const valores = valoresDaAvaliacao(p.rating);
     expect(valores.rosto).toBe(5);
-    expect(valores.bunda).toBeUndefined();
+    expect(valores.bunda).toBe(1);
     expect('mode' in valores).toBe(false);
     expect('overall' in valores).toBe(false);
   });
@@ -129,7 +118,7 @@ describe('salvar reavaliação sem perder a anterior (fluxo real)', () => {
         savePerson({ ...base, rating: { ...base.rating, rosto: 5, cabelo: 4, bunda: 4 }, ratingComment: 'avaliação inicial' });
       } else if (etapa === 1) {
         const atual = ref.current!;
-        savePerson({ ...atual, rating: { ...atual.rating, bunda: 5, quadril: 4 }, ratingComment: 'reavaliando critérios ativos' });
+        savePerson({ ...atual, rating: { ...atual.rating, bunda: 5, quadril: 4 }, ratingComment: 'reavaliando a bunda' });
         setEtapa(2);
       } else if (etapa === 2) {
         onDone(ref.current!);
@@ -151,12 +140,11 @@ describe('salvar reavaliação sem perder a anterior (fluxo real)', () => {
     const [primeira, segunda] = historico;
     expect(primeira.comment).toBe('avaliação inicial');
     expect(primeira.values?.rosto).toBe(5);
-    expect(primeira.values?.bunda).toBeUndefined();
-    expect(segunda.comment).toBe('reavaliando critérios ativos');
-    expect(segunda.values?.bunda).toBeUndefined();
-    expect(segunda.values?.quadril).toBeUndefined();
-    expect(p.rating.bunda).toBe(5); // campo legado é preservado no dado salvo, mas não exposto nem pontuado
-    expect(p.rating.quadril).toBe(4);
-    expect(primeira.overall).toBe(segunda.overall); // notas íntimas legadas não alteram a média
+    expect(primeira.values?.bunda).toBe(4);
+    expect(segunda.comment).toBe('reavaliando a bunda');
+    expect(segunda.values?.bunda).toBe(5);
+    expect(segunda.values?.quadril).toBe(4);
+    // a anterior não foi sobrescrita: ainda tem a avaliação antiga
+    expect(primeira.overall).toBeLessThan(segunda.overall);
   });
 });

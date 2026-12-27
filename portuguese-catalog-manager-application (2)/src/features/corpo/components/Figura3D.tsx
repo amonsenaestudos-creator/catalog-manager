@@ -195,9 +195,9 @@ export function Figura3D({ person, altura = 340, className = '' }: { person: Per
     </div>
 
     <p className="figura-aviso">
-      Figura ilustrativa vestida, baseada apenas em altura {proporcoes.alturaEstimada ? '(estimada a partir da palavra salva)' : ''},
-      tipo de corpo, cabelo, estilo de roupa e nota geral de corpo. Não representa a aparência real da pessoa nem usa critérios íntimos.
-      A figura representa {malhaFina.altura.toFixed(2).replace('.', ',')} m.
+      Manequim montado do que a ficha guarda: altura {proporcoes.alturaEstimada ? '(estimada a partir da palavra salva)' : ''}, tipo de corpo,
+      notas de peito, quadril, corpo e cabelo, tom de pele, cor e tipo de cabelo e estilo de roupa. Não é a aparência da pessoa — é a leitura
+      do que está escrito. A figura representa {malhaFina.altura.toFixed(2).replace('.', ',')} m.
     </p>
 
     <ul className="figura-notas">
